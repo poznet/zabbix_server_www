@@ -1,0 +1,186 @@
+zabbix_export:
+  version: '7.2'
+  template_groups:
+    - uuid: 8446d2ed31574904b2328aeba867d5d8
+      name: Templates/Applications
+  templates:
+    - uuid: 7802925d1781401090bfa769827d1426
+      template: 'PHP Agentless Monitoring'
+      name: 'PHP Agentless Monitoring'
+      description: |
+        Monitors a server using a simple agentless PHP script via HTTP agent.
+        Requires a PHP script on the target host that outputs JSON data.
+        Macros:
+        {$MONITOR_URL_PATH} - Path to the PHP script (e.g., /zabbix_monitor.php)
+        {$MONITOR_TOKEN} - The secret token for authentication.
+      groups:
+        - name: Templates/Applications
+      macros:
+        - macro: '{$MONITOR_TOKEN}'
+          value: REPLACE_WITH_YOUR_SECRET_TOKEN
+          description: 'Secret token for the PHP monitoring script'
+        - macro: '{$MONITOR_URL_PATH}'
+          value: /zabbix_monitor.php
+          description: 'Path to the PHP monitoring script on the target host'
+      items:
+        - uuid: cf908089cd0b4f66a8318ff3f66d511a
+          name: 'Get Server Metrics via PHP'
+          type: HTTP_AGENT
+          key: php.agentless.get_metrics
+          delay: 5m
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+          url: 'http://{HOST.CONN}{$MONITOR_URL_PATH}?token={$MONITOR_TOKEN}'
+          description: 'Master item to fetch all metrics in a single JSON payload.'
+        - uuid: 85de175957a7472cb012496d290f4961
+          name: 'System: Hostname'
+          type: DEPENDENT
+          key: php.agentless.hostname
+          delay: '0'
+          history: 7d
+          value_type: CHAR
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.hostname'
+        - uuid: d414fabf8d77456e9491b1765e4abb26
+          name: 'Disk: / Free Space'
+          type: DEPENDENT
+          key: php.agentless.disk.free
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.disk.free_bytes'
+        - uuid: da8f1ccd563f42af8eb99c2201a8f086
+          name: 'Disk: / Total Space'
+          type: DEPENDENT
+          key: php.agentless.disk.total
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.disk.total_bytes'
+        - uuid: cbdb319ebef64058a2cb71ede6e23237
+          name: 'Disk: / Usage Percentage'
+          type: DEPENDENT
+          key: php.agentless.disk.usage_percent
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: FLOAT
+          units: '%'
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.disk.usage_percent'
+        - uuid: a890ebd3e16e45928922dfb06cd012f9
+          name: 'CPU: Load Average (1 min)'
+          type: DEPENDENT
+          key: php.agentless.load_avg.1m
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: FLOAT
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.load_avg[0]'
+        - uuid: 76cbeea8482c426484abf813cf0d4508
+          name: 'CPU: Load Average (5 min)'
+          type: DEPENDENT
+          key: php.agentless.load_avg.5m
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: FLOAT
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.load_avg[1]'
+        - uuid: 17b2f8b37bc94e5d85d5082d9b8cb208
+          name: 'CPU: Load Average (15 min)'
+          type: DEPENDENT
+          key: php.agentless.load_avg.15m
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: FLOAT
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.load_avg[2]'
+        - uuid: 0600e20e120f42c1ba554a7e80cc6fb2
+          name: 'System: Uptime'
+          type: DEPENDENT
+          key: php.agentless.uptime
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: s
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.uptime_seconds'
+        - uuid: 5bec930a05e849f29ec6c56adb6fe5a2
+          name: 'Memory: Available'
+          type: DEPENDENT
+          key: php.agentless.mem.available
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.memory.available_kb'
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
+        - uuid: 3bcc889f67834c669f7bfcfd97aee5b4
+          name: 'Memory: Total'
+          type: DEPENDENT
+          key: php.agentless.mem.total
+          delay: '0'
+          history: 7d
+          trends: 365d
+          value_type: UNSIGNED
+          units: B
+          master_item:
+            key: php.agentless.get_metrics
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$.memory.total_kb'
+            - type: MULTIPLIER
+              parameters:
+                - '1024'
